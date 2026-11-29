@@ -112,15 +112,30 @@ Seven models were trained and evaluated on an 80/20 train-test split. Features w
 | Gradient Boosting | 0.1095 | 0.7825 | 0.4165 | 464.62 |
 | Random Forest | 0.1049 | 0.7845 | 0.4377 | — |
 
-⭐ Best performance · ✅ Selected for deployment
+⭐ Highest test-split R² · ✅ Selected for deployment
+
+### Cross-Validation Check
+A single 80/20 split can flatter or penalize a model by chance, so each model was also scored with 5-fold cross-validation on the training set:
+
+| Model | Test R² (single split) | 5-fold CV R² (mean) |
+|-------|------------------------|---------------------|
+| OLS Regression | 0.176 | **0.166** |
+| Ridge Regression ✅ | 0.176 | **0.166** |
+| Neural Network (MLP) | 0.276 | 0.162 |
+| Lasso Regression | 0.163 | 0.143 |
+| Random Forest | 0.105 | 0.052 |
+| Gradient Boosting | 0.110 | -0.028 |
+| K-Nearest Neighbors | 0.192 | -0.058 |
+
+Cross-validation changes the picture. The neural network's 0.276 on the test split falls to 0.162 across folds, no better than the linear models, and KNN and Gradient Boosting score below zero, meaning they predict worse than the average HbA1c. Their single-split results were largely luck of the split. The linear models are the most consistent, at about 0.17.
 
 ### Model Selection Rationale
-The **Neural Network** (MLP: 64→32 units, ReLU activation) achieved the highest predictive accuracy (R² = 0.276, AIC = -172.62). However, **Ridge Regression** was selected for deployment due to:
+**Ridge Regression** was selected for deployment because:
+- **Stability**: It ties for the best cross-validated R² (0.166); the neural network's higher test-split score did not hold up across folds
 - **Interpretability**: Linear coefficients are explainable to clinical stakeholders
-- **Stability**: Consistent, regularized performance across validation folds
 - **Regulatory alignment**: Transparent models are preferred in healthcare risk screening contexts
 
-> **AIC (Akaike Information Criterion):** Balances model fit against complexity. Formula: `n × log(MSE) + 2k`. Lower AIC = better trade-off between accuracy and parsimony. OLS’s AIC was computed with statsmodels’ likelihood-based formula and isn’t directly comparable to the other models’ values..
+> **A note on AIC:** AIC was computed two different ways in the notebook: from the statsmodels likelihood for OLS, and as `n × log(MSE) + 2k` on the test set for the other models. The AIC column is therefore not comparable across all rows, and model selection relies on cross-validated R² instead.
 
 ---
 
@@ -229,11 +244,11 @@ jupyter notebook BAX_452_Biological_Age_and_DXA_Study_v2.ipynb
 
 ## Key Takeaways
 
-- DXA body composition features explain ~18–28% of HbA1c variance — a meaningful signal given that dietary, genetic, and medication data were excluded
+- DXA body composition features explain about 17% of HbA1c variance in cross-validation (up to 28% on a single test split) — a meaningful signal given that dietary, genetic, and medication data were excluded
 - **Waist circumference** was the most influential feature for the highest-risk test patient (SHAP)
 - Removing multicollinear features (weight, height) via VIF analysis improved model stability
 - K-Means clustering identifies 4 body-composition profiles; they only loosely track clinical HbA1c categories
-- Ridge matched OLS while adding regularization
+- Ridge matched OLS while adding regularization, and the linear models were the most stable under cross-validation
 
 ---
 
